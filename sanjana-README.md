@@ -1,0 +1,225 @@
+# DevOps Capstone Project
+
+---
+
+## Initial Project Setup
+
+### Step 1: Create the Project Directory
+
+**Purpose:** Creating sanjana-devops-capstone directory to store all files and screenshots.
+
+**Commands:**
+
+```
+mkdir sanjana-devops-capstone
+```
+
+---
+
+### Step 2: Navigate to the Project Directory
+
+**Purpose:** To enter the newly created project directory.
+
+**Commands:**
+
+```
+cd sanjana-devops-capstone
+```
+
+---
+
+### Step 3: Create the Screenshots Directory
+
+**Purpose:** Creating screenshots directory to store screenshots of commands, outputs, configuration files, and application execution.
+
+**Command:**
+
+```
+mkdir screenshots
+```
+
+---
+
+### Step 4: Create the app.py File
+
+**Purpose:** To create the app.py file using the starter code provided.
+
+**Commands:**
+
+```
+vim app.py
+```
+
+**Code:**
+```
+import os                # read environment variables and build file paths
+from flask import Flask  # small web framework
+
+# Create the web application
+app = Flask(__name__)
+
+# The visit count is saved in <DATA_DIR>/visits.txt (default /data).
+# Mount a volume on this folder so the count survives a restart.
+DATA_FILE = os.path.join(os.getenv("DATA_DIR", "/data"), "visits.txt")
+
+# This function runs every time someone opens the home page "/"
+@app.route("/")
+def hello():
+    # Create the data folder if it does not exist
+    os.makedirs(os.path.dirname(DATA_FILE), exist_ok=True)
+
+    # Read the old count; start at 0 on the first visit
+    count = 0
+    if os.path.exists(DATA_FILE):
+        with open(DATA_FILE) as f:
+            count = int(f.read() or 0)
+
+    # Add this visit and save the new count
+    count += 1
+    with open(DATA_FILE, "w") as f:
+        f.write(str(count))
+
+    # The greeting can be changed with the GREETING environment variable
+    greeting = os.getenv("GREETING", "Hello from Python")
+
+    # Send the text back to the browser or curl
+    return f"{greeting}! Visits: {count}\n"
+
+# Start the server when the file is run with: python app.py
+# 0.0.0.0 accepts connections from outside the container
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
+```
+
+**Screenshot:**
+
+screenshots/setup-app.png
+
+---
+
+### Step 5: Create requirements.txt file
+
+**Purpose:** Creating requirements.txt file containing the requirements of the flask app.
+
+**Command:**
+
+```
+vim requirements.txt
+```
+
+**Code:**
+
+```
+flask
+```
+
+**Screenshot:**
+
+screenshots/setup-requirements.png
+
+---
+
+### Step 6: Create the .gitignore file
+
+**Purpose:** Creating .gitignore file to prevent temporary files, virtual environments, and local configuration files from being tracked by Git.
+
+**Command:**
+
+```
+vim .gitignore
+```
+
+**Code:**
+
+```
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.log
+*.pid
+data/
+visits.txt
+```
+
+**Screenshot:**
+
+screenshots/setup-gitignore.png
+
+---
+
+### Step 7: Create the README.md file
+
+**Purpose:** Creating sanjana-README.md file to document all the commands, screenshots, results and code.
+
+**Command:**
+
+```
+touch sanjana-README.md
+```
+
+---
+
+### Step 8: Open the directory in VS Code
+
+**Purpose:** Opening the directory in VS code to add screenshots and edit sanjana-README.md
+
+**Command:**
+
+```
+code .
+```
+
+---
+
+### Step 9: View the project directory structure
+
+**Purpose:** To view the files and folders inside the project directory
+
+**Command:**
+
+```
+ls
+```
+
+---
+
+### Step 10: Create empty Git Repository in Github
+
+**Purpose:** Creating repository to store the project directory
+
+**Screenshot:**
+
+screenshots/setup-github-repo.png
+
+---
+
+### Step 11: Push initial Project Setup to Git repository
+
+**Purpose:** Pushing the initial setup code and documentation into github
+
+**Commands:**
+
+```
+git init
+git add .
+git commit -m "Initial commit"
+git branch -M main
+git remote add origin https://github.com/Sanjanams0509/sanjana-devops-capstone.git
+git push -u origin main
+```
+
+**Screenshot:**
+
+screenshots/setup-github.png
+
+---
+
+### Screenshots of commands and outputs
+
+screenshots/setup-commands-1.png
+screenshots/setup-commands-2.png
+
+---
