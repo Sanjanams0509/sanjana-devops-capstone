@@ -93,7 +93,7 @@ if __name__ == "__main__":
 
 **Screenshot:**
 
-screenshots/setup-app.png
+![app.py](screenshots/setup-app.png)
 
 ---
 
@@ -115,7 +115,7 @@ flask
 
 **Screenshot:**
 
-screenshots/setup-requirements.png
+![requirements.txt](screenshots/setup-requirements.png)
 
 ---
 
@@ -146,7 +146,7 @@ visits.txt
 
 **Screenshot:**
 
-screenshots/setup-gitignore.png
+![.gitignore](screenshots/setup-gitignore.png)
 
 ---
 
@@ -192,7 +192,7 @@ ls
 
 **Screenshot:**
 
-screenshots/setup-github-repo.png
+![empty_repo](screenshots/setup-github-repo.png)
 
 ---
 
@@ -213,13 +213,37 @@ git push -u origin main
 
 **Screenshot:**
 
-screenshots/setup-github.png
+![initial_setup](screenshots/setup-github.png)
 
 ---
 
 ### Screenshots of commands and outputs
 
-screenshots/setup-commands-1.png
-screenshots/setup-commands-2.png
+![terminal_op](screenshots/setup-commands-1.png)
 
 ---
+
+## Question 1: Jira Project Management
+
+Step 1: Create a Scrum Project 
+
+Step 2: Create an Epic
+
+Step 3: Create Six Stories
+
+Step 4: Create and Start Sprint
+
+### Screenshots
+
+**Jira Backlog**
+
+![backlog](screenshots/q1-backlog.png)
+
+**Board Initial**
+
+![board_initial](screenshots/q1-board-initial.png)
+
+**Board Final**
+
+![board_final](screenshots/q1-board-final.png)
+
