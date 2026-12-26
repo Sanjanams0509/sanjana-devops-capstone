@@ -1,7 +1,5 @@
 # DevOps Capstone Project
 
----
-
 ## Initial Project Setup
 
 ### Step 1: Create the Project Directory
@@ -1955,7 +1953,7 @@ ls -ld /opt/hello-app
 
 **Purpose:** Deploy the application on the first run and verify the second run makes no unnecessary changes.
 
-**Commands (in WSL):**
+**Commands:**
 
 ```
 ansible-playbook -i ansible/inventory.ini ansible/deploy.yml
@@ -1966,9 +1964,9 @@ ansible-playbook -i ansible/inventory.ini ansible/deploy.yml
 
 ### Step 7: Verify Container and Endpoint
 
-**Purpose:** Confirm the `hello-app-ansible` container is running on port 5002 and returning HTTP 200.
+**Purpose:** Confirm the hello-app-ansible container is running on port 5002 and returning HTTP 200.
 
-**Commands (in WSL):**
+**Commands:**
 
 ```
 docker ps --filter "name=hello-app-ansible"
@@ -1982,3 +1980,201 @@ curl -i [http://127.0.0.1:5002/](http://127.0.0.1:5002/)
 ![terminal_op](screenshots/q11-commands-1.png)
 ![terminal_op](screenshots/q11-commands-2.png)
 ![terminal_op](screenshots/q11-commands-3.png)
+
+---
+
+## Question 12: Jenkins Simple Pipeline
+
+### Step 1: Install python3-venv and Required Tools on the Jenkins Server
+
+**Purpose:** Install python3, python3-venv, python3-pip, curl, and procps inside the jenkins Docker container so the pipeline can create a virtual environment, run pytest, manage background processes, and verify the endpoint.
+
+**Commands:**
+
+```
+docker exec -u root -it jenkins bash -c '
+  apt-get update &&
+  apt-get install -y --no-install-recommends python3 python3-venv python3-pip curl procps
+'
+docker exec -u root jenkins python3 --version
+```
+
+---
+
+### Step 2: Create test_app.py at the Repository Root
+
+**Purpose:** Add a pytest unit test using a temporary DATA_DIR so tests remain isolated.
+
+**Command:**
+
+```
+vim test_app.py
+```
+
+**Code:**
+
+```
+import importlib
+
+
+def test_index_route_with_temp_data_dir(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("GREETING", "Hello from pytest")
+
+    import app as app_module
+    importlib.reload(app_module)
+
+    client = app_module.app.test_client()
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert (tmp_path / "visits.txt").exists()
+```
+
+**Screenshot:**
+
+![test_app.py](screenshots/q12-test-app.png)
+
+---
+
+### Step 3: Create the Declarative Jenkinsfile
+
+**Purpose:** Define the 5-stage declarative pipeline running directly on the Jenkins server.
+
+**Command:**
+
+```
+vim Jenkinsfile
+```
+
+**Code:**
+
+```groovy
+pipeline {
+    agent any
+
+    environment {
+        APP_PORT = '5001'
+        DATA_DIR = '/tmp/hello-app-data'
+        VENV_DIR = "${WORKSPACE}/.venv"
+        PID_FILE = '/tmp/hello-app-5001.pid'
+        LOG_FILE = '/tmp/hello-app-5001.log'
+        JENKINS_NODE_COOKIE = 'dontKillMe'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Setup') {
+            steps {
+                sh '''
+                    set -e
+                    python3 -m venv "${VENV_DIR}"
+                    "${VENV_DIR}/bin/pip" install --upgrade pip
+                    "${VENV_DIR}/bin/pip" install -r requirements.txt pytest
+                    mkdir -p "${DATA_DIR}"
+                '''
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh '''
+                    set -e
+                    "${VENV_DIR}/bin/pytest" -v
+                '''
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sh '''
+                    set -e
+                    if [ -f "${PID_FILE}" ]; then
+                        OLD_PID=$(cat "${PID_FILE}")
+                        if kill -0 "${OLD_PID}" 2>/dev/null; then
+                            kill "${OLD_PID}" || true
+                            sleep 1
+                        fi
+                        rm -f "${PID_FILE}"
+                    fi
+                    pkill -f "flask --app app run.*--port ${APP_PORT}" || true
+
+                    export DATA_DIR="${DATA_DIR}"
+                    export FLASK_APP=app
+                    nohup "${VENV_DIR}/bin/flask" --app app run --host 0.0.0.0 --port "${APP_PORT}" > "${LOG_FILE}" 2>&1 < /dev/null &
+                    echo $! > "${PID_FILE}"
+                '''
+            }
+        }
+
+        stage('Verify') {
+            steps {
+                sh '''
+                    set -e
+                    for i in $(seq 1 15); do
+                        if curl -fsS "[http://127.0.0.1](http://127.0.0.1):${APP_PORT}/" > /tmp/app_response.txt; then
+                            break
+                        fi
+                        sleep 1
+                    done
+                    curl -i "[http://127.0.0.1](http://127.0.0.1):${APP_PORT}/"
+                    echo "${BUILD_NUMBER}" > version.txt
+                '''
+                archiveArtifacts artifacts: 'app.py,requirements.txt,test_app.py,version.txt', fingerprint: true
+            }
+        }
+    }
+}
+```
+
+**Screenshot:**
+
+![Jenkinsfile](screenshots/q12-jenkinsfile.png)
+
+---
+
+### Step 4: Configure and Run the Pipeline Job in Jenkins
+
+**Purpose:** Connect Jenkins to the Git repository (https://github.com/Sanjanams0509/sanjana-devops-capstone.git) and run the pipeline job.
+
+**Screenshot:**
+
+![stage-view](screenshots/q12-initial-run-1.png)
+![stage-view](screenshots/q12-initial-run-2.png)
+![stage-view](screenshots/q12-initial-run-3.png)
+
+---
+
+### Step 5: Update the Greeting, Push, and Re-Run
+
+**Purpose:** Confirm the pipeline picks up code changes from Git and rerun it
+
+![stage-view](screenshots/q12-second-run-1.png)
+![stage-view](screenshots/q12-second-run-2.png)
+![stage-view](screenshots/q12-second-run-3.png)
+
+---
+
+### Screenshots:
+
+![terminal_op](screenshots/q12-commands-1.png)
+![terminal_op](screenshots/q12-commands-2.png)
+![terminal_op](screenshots/q12-commands-3.png)
+
+---
+
+## Conclusion
+
+Through this capstone project, I learned how to take a Python Flask app from initial planning in Jira to full 
+containerization, orchestration, and automation using Docker, Compose, Kubernetes on minikube, Ansible, and Jenkins.
+During the project, I faced issues with the Kubernetes setup on minikube and Python virtual environment (venv) 
+errors in the Jenkins pipeline. I resolved these by properly configuring the Docker driver and loading local images 
+into minikube, and by installing python3-venv on the Jenkins server so the pipeline could build the environment 
+cleanly.
+
+---
