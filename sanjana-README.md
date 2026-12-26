@@ -1770,3 +1770,215 @@ kubectl exec -n capstone $pod -- cat /data/visits.txt
 emptydir is deleted permanently when pod is removed or deleted while pvc has a lifecycle independent of the pod.
 
 ---
+
+## Question 11: Ansible Playbook
+
+### Step 1: Verify App Files and Ansible in WSL
+
+**Purpose:** Confirm app.py, requirements.txt, and Dockerfile are present and Ansible is installed before creating the playbook.
+
+**Commands:**
+
+```
+ls
+ansible --version
+```
+
+---
+
+### Step 2: Create Ansible Folder Structure and Stage App Files
+
+**Purpose:** Organize the Ansible inventory, playbook, and staged application files inside ansible directory.
+
+**Commands:**
+
+```
+mkdir ansible
+cd ansible
+mkdir files
+cd ..
+cp app.py requirements.txt Dockerfile ansible/files/
+```
+
+---
+
+### Step 3: Create Local Inventory File
+
+**Purpose:** Define localhost with a local connection so Ansible runs tasks directly in WSL.
+
+**Command:**
+
+```
+vim ansible/inventory.ini
+```
+
+**Code:**
+
+```
+[local]
+localhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3
+```
+
+**Screenshot:**
+
+![inventory.ini](screenshots/q11-inventory.png)
+
+---
+
+### Step 4: Create Ansible Playbook
+
+**Purpose:** Create deploy.yml file which works as a playbook.
+
+**Command (in WSL):**
+
+```
+vim ansible/deploy.yml
+```
+
+**Code:**
+
+```
+---
+- name: Deploy Hello Python App with Docker
+  hosts: local
+  gather_facts: false
+  vars:
+    app_dir: /opt/hello-app
+    image_name: hello-app
+    image_tag: ansible
+    app_port: 5002
+    container_name: hello-app-ansible
+
+  tasks:
+    - name: Create application directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy application files
+      ansible.builtin.copy:
+        src: "files/{{ item }}"
+        dest: "{{ app_dir }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - app.py
+        - requirements.txt
+        - Dockerfile
+      register: app_files_copy
+
+    - name: Check if target Docker image already exists
+      ansible.builtin.command:
+        argv:
+          - docker
+          - image
+          - inspect
+          - "{{ image_name }}:{{ image_tag }}"
+      register: image_inspect
+      failed_when: false
+      changed_when: false
+
+    - name: Build Docker image when missing or app files changed
+      ansible.builtin.command:
+        argv:
+          - docker
+          - build
+          - -t
+          - "{{ image_name }}:{{ image_tag }}"
+          - "{{ app_dir }}"
+      when: image_inspect.rc != 0 or app_files_copy.changed
+      register: image_build
+      changed_when: image_build.rc == 0
+
+    - name: Inspect running container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - inspect
+          - -f
+          - "{{ '{{.State.Running}}' }}"
+          - "{{ container_name }}"
+      register: container_inspect
+      failed_when: false
+      changed_when: false
+
+    - name: Run application container on target port
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - -d
+          - --name
+          - "{{ container_name }}"
+          - -p
+          - "{{ app_port }}:5000"
+          - -e
+          - "GREETING=Hello from Ansible"
+          - "{{ image_name }}:{{ image_tag }}"
+      when: container_inspect.rc != 0 or container_inspect.stdout | trim != 'true'
+      register: container_run
+      changed_when: container_run.rc == 0
+
+    - name: Check that the app URL returns HTTP 200
+      ansible.builtin.uri:
+        url: "[http://127.0.0.1](http://127.0.0.1):{{ app_port }}/"
+        method: GET
+        status_code: 200
+      register: app_check
+      retries: 10
+      delay: 2
+      until: app_check.status == 200
+```
+
+**Screenshot:**
+
+![deploy.yml](screenshots/q11-deploy-1.png)
+![deploy.yml](screenshots/q11-deploy-2.png)
+
+---
+
+### Step 5: Prepare Target Directory Permissions
+
+**Purpose:** Ensure /opt/hello-app exists and is writable by the WSL user.
+
+**Commands:**
+
+```
+sudo mkdir -p /opt/hello-app
+sudo chown "$USER:$USER" /opt/hello-app
+ls -ld /opt/hello-app
+```
+
+---
+
+### Step 6: Run Playbook Twice for Idempotency
+
+**Purpose:** Deploy the application on the first run and verify the second run makes no unnecessary changes.
+
+**Commands (in WSL):**
+
+```
+ansible-playbook -i ansible/inventory.ini ansible/deploy.yml
+ansible-playbook -i ansible/inventory.ini ansible/deploy.yml
+```
+
+---
+
+### Step 7: Verify Container and Endpoint
+
+**Purpose:** Confirm the `hello-app-ansible` container is running on port 5002 and returning HTTP 200.
+
+**Commands (in WSL):**
+
+```
+docker ps --filter "name=hello-app-ansible"
+curl -i [http://127.0.0.1:5002/](http://127.0.0.1:5002/)
+```
+
+---
+
+### Screenshots:
+
+![terminal_op](screenshots/q11-commands-1.png)
+![terminal_op](screenshots/q11-commands-2.png)
+![terminal_op](screenshots/q11-commands-3.png)

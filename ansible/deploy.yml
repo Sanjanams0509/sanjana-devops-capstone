@@ -1,0 +1,90 @@
+---
+- name: Deploy Hello Python App with Docker
+  hosts: local
+  gather_facts: false
+  vars:
+    app_dir: /opt/hello-app
+    image_name: hello-app
+    image_tag: ansible
+    app_port: 5002
+    container_name: hello-app-ansible
+
+  tasks:
+    - name: Create application directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy application files
+      ansible.builtin.copy:
+        src: "files/{{ item }}"
+        dest: "{{ app_dir }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - app.py
+        - requirements.txt
+        - Dockerfile
+      register: app_files_copy
+
+    - name: Check if target Docker image already exists
+      ansible.builtin.command:
+        argv:
+          - docker
+          - image
+          - inspect
+          - "{{ image_name }}:{{ image_tag }}"
+      register: image_inspect
+      failed_when: false
+      changed_when: false
+
+    - name: Build Docker image when missing or app files changed
+      ansible.builtin.command:
+        argv:
+          - docker
+          - build
+          - -t
+          - "{{ image_name }}:{{ image_tag }}"
+          - "{{ app_dir }}"
+      when: image_inspect.rc != 0 or app_files_copy.changed
+      register: image_build
+      changed_when: image_build.rc == 0
+
+    - name: Inspect running container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - inspect
+          - -f
+          - "{{ '{{.State.Running}}' }}"
+          - "{{ container_name }}"
+      register: container_inspect
+      failed_when: false
+      changed_when: false
+
+    - name: Run application container on target port
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - -d
+          - --name
+          - "{{ container_name }}"
+          - -p
+          - "{{ app_port }}:5000"
+          - -e
+          - "GREETING=Hello from Ansible"
+          - "{{ image_name }}:{{ image_tag }}"
+      when: container_inspect.rc != 0 or container_inspect.stdout | trim != 'true'
+      register: container_run
+      changed_when: container_run.rc == 0
+
+    - name: Check that the app URL returns HTTP 200
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_port }}/"
+        method: GET
+        status_code: 200
+      register: app_check
+      retries: 10
+      delay: 2
+      until: app_check.status == 200
