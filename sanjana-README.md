@@ -1546,3 +1546,227 @@ kubectl rollout history deployment/hello-deployment -n capstone
 
 ---
 
+## Question 10: Kubernetes Volume
+
+### Step 1: Create ConfigMap Manifest
+
+**Purpose:** Creating a ConfigMap holding a text file to be mounted as a read-only volume at /config.
+
+**Command**
+
+```
+vim configmap.yaml
+```
+
+**Code:**
+
+```
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello-config
+  namespace: capstone
+data:
+  app-note.txt: |
+    Environment: capstone-minikube
+    Mount: read-only at /config
+    Managed by: Question 10
+```
+
+**Screenshot:**
+
+![configmap.yaml](screenshots/q10-configmap.png)
+
+---
+
+### Step 2: Create PersistentVolumeClaim Manifest
+
+**Purpose:** Creating a pvc.yaml file so the visit count in /data survives pod restarts and deletions.
+
+**Code:**
+
+```
+vim pvc.yaml
+```
+
+**Code:**
+
+```
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hello-data-pvc
+  namespace: capstone
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+```
+
+**Screenshot:**
+
+![pvc.yaml](screenshots/q10-pvc.png)
+
+---
+
+### Step 3: Update Deployment Manifest
+
+**Purpose:** Scale hello-deployment to 1 replica, and mount pvc.yaml and configmap.yaml by creating deployment.yaml file.
+
+**Command:**
+
+```
+vim deployment.yaml
+```
+
+**Code:**
+
+```
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-deployment
+  namespace: capstone
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hello-app
+  template:
+    metadata:
+      labels:
+        app: hello-app
+    spec:
+      securityContext:
+        fsGroup: 10001
+      containers:
+        - name: hello-app
+          image: hello-app:v2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          env:
+            - name: DATA_DIR
+              value: /data
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          volumeMounts:
+            - name: data-volume
+              mountPath: /data
+            - name: config-volume
+              mountPath: /config
+              readOnly: true
+      volumes:
+        - name: data-volume
+          persistentVolumeClaim:
+            claimName: hello-data-pvc
+        - name: config-volume
+          configMap:
+            name: hello-config
+```
+
+**Screenshot:**
+
+![deployment.yaml](screenshots/q10-modified-deployment.png)
+
+---
+
+### Step 4: Copy Manifests from WSL to Windows
+
+**Purpose:** Transfer the YAML files from WSL to C:\minikube-transfer\ so PowerShell can apply them to the Windows minikube cluster.
+
+**Commands:**
+
+```
+cp configmap.yaml pvc.yaml deployment.yaml /mnt/c/minikube-transfer/
+ls -la /mnt/c/minikube-transfer/
+```
+
+---
+
+### Step 5: Apply Manifests and Verify PV/PVC
+
+**Purpose:** Apply the ConfigMap, PersistentVolumeClaim, and updated Deployment, then confirm the PVC is Bound and the single pod is running.
+
+**Commands:**
+
+```
+Get-ChildItem C:\minikube-transfer\configmap.yaml, C:\minikube-transfer\pvc.yaml, C:\minikube-transfer\deployment.yaml
+
+kubectl apply -f C:\minikube-transfer\configmap.yaml
+kubectl apply -f C:\minikube-transfer\pvc.yaml
+kubectl apply -f C:\minikube-transfer\deployment.yaml
+
+kubectl get pv,pvc -n capstone
+kubectl rollout status deployment/hello-deployment -n capstone
+kubectl get pods -n capstone -o wide
+```
+
+---
+
+### Step 6: Expose Service Tunnel
+
+**Purpose:** Open a local tunnel URL for hello-service via minikube on Windows
+
+**Command:**
+
+```
+minikube -p capstone-cluster service hello-service -n capstone --url
+```
+
+---
+
+### Step 7: Test Persistence Across Pod Deletion and Verify `/config`
+
+**Purpose:** Call the app, delete the pod, wait for Kubernetes to recreate it, call the app again to confirm the visit count persists, and inspect /config and /data inside the new pod.
+
+**Commands:**
+
+```
+$url = "[http://127.0.0.1:64698](http://127.0.0.1:64698)"
+curl.exe -i "$url/"
+$pod = (kubectl get pods -n capstone -o jsonpath='{.items[0].metadata.name}')
+kubectl delete pod $pod -n capstone
+kubectl wait --for=condition=Ready pod -l app=hello-app -n capstone --timeout=120s
+curl.exe -i "$url/"
+$pod = (kubectl get pods -n capstone -o jsonpath='{.items[0].metadata.name}')
+kubectl exec -n capstone $pod -- ls -la /config /data
+kubectl exec -n capstone $pod -- cat /config/app-note.txt
+kubectl exec -n capstone $pod -- cat /data/visits.txt
+```
+
+---
+
+
+### Screenshots:
+
+![terminal_op](screenshots/q10-commands-1.png)
+![terminal_op](screenshots/q10-commands-2.png)
+![terminal_op](screenshots/q10-commands-3.png)
+
+---
+
+### Difference between emptydir and persistent volume claim (PVC)
+
+emptydir is deleted permanently when pod is removed or deleted while pvc has a lifecycle independent of the pod.
+
+---

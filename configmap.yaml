@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello-config
+  namespace: capstone
+data:
+  app-note.txt: |
+    Environment: capstone-minikube
+    Mount: read-only at /config
+    Managed by: Question 10
