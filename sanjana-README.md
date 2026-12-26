@@ -493,3 +493,258 @@ compatibility issues and failures.
 
 ---
 
+## Question 4: Docker Image
+
+### Step 1: Create Dockerfile
+
+**Purpose:** Creating Dockerfile to define instructions required to build the app.
+
+**Command:**
+
+```
+vim Dockerfile
+```
+
+**Code:**
+
+```
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+RUN groupadd --gid 10001 appgroup && \
+    useradd --uid 10001 --gid appgroup --create-home appuser && \
+    mkdir -p /data && \
+    chown appuser:appgroup /data
+
+COPY --chown=appuser:appgroup app.py .
+
+USER appuser
+
+EXPOSE 5000
+
+CMD ["python", "app.py"]
+```
+
+**Screenshot:**
+
+![Dockerfile](screenshots/q4-dockerfile.png)
+
+---
+
+### Step 2: Create .dockerignore
+
+**Purpose:** Creating .dcokerignore file to exclude unnecessary files from the Docker build.
+
+**Command:**
+
+```
+vim .dockerignore
+```
+
+**Code:**
+
+```
+.git
+.gitignore
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+screenshots/
+README.md
+data/
+*.log
+*.pid
+```
+
+**Screenshot:**
+
+![.dockerignore](screenshots/q4-dockerignore.png)
+
+---
+
+### Step 3: Build Image v1
+
+**Purpose:** To build and verify the first version of the Flask application image.
+
+**Command:**
+
+```
+docker build --progress=plain -t hello-app:v1 . 2>&1 | tee q4-build-v1.log
+docker images hello-app
+```
+
+---
+
+### Step 4: Run and Test Image v1
+
+**Purpose:** To test whether the Flask application runs successfully inside a Docker container.
+
+**Commands:**
+
+```
+docker run -d --name hello-v1 -p 5000:5000 hello-app:v1
+docker ps
+curl http://localhost:5000
+```
+
+---
+
+### Step 5: Verify Non-Root User
+
+**Purpose:** To confirm that the applivation can be accessed by non-root user.
+
+**Commands:**
+
+```
+docker exec hello-v1 id
+docker exec hello-v1 ls -ld /data
+```
+
+---
+
+### Step 6: Stop and Remove v1 Container
+
+**Purpose:** To stop the existing container and free port 5000.
+
+**Commands:**
+
+```
+docker stop hello-v1
+docker rm hello-v1
+```
+
+---
+
+### Step 7: Modify Application Code
+
+**Purpose:** Creatinh hello-app v2 and checking for caching
+
+**Command:**
+
+```
+vim app.py
+```
+
+**Code:**
+
+```
+import os                # read environment variables and build file paths
+from flask import Flask  # small web framework
+
+# Create the web application
+app = Flask(__name__)
+
+# The visit count is saved in <DATA_DIR>/visits.txt (default /data).
+# Mount a volume on this folder so the count survives a restart.
+DATA_FILE = os.path.join(os.getenv("DATA_DIR", "/data"), "visits.txt")
+
+# This function runs every time someone opens the home page "/"
+@app.route("/")
+def hello():
+    # Create the data folder if it does not exist
+    os.makedirs(os.path.dirname(DATA_FILE), exist_ok=True)
+
+    # Read the old count; start at 0 on the first visit
+    count = 0
+    if os.path.exists(DATA_FILE):
+        with open(DATA_FILE) as f:
+            count = int(f.read() or 0)
+
+    # Add this visit and save the new count
+    count += 1
+    with open(DATA_FILE, "w") as f:
+        f.write(str(count))
+
+    # The greeting can be changed with the GREETING environment variable
+    greeting = os.getenv("GREETING", "Hello from Python")
+
+    # Send the text back to the browser or curl
+    return f"{greeting}! Visits: {count}\n"
+
+# Start the server when the file is run with: python app.py
+# 0.0.0.0 accepts connections from outside the container
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
+```
+
+**Screenshot:**
+
+![app.py](screenshots/q4-modified-app.png)
+
+---
+
+### Step 8: Build Image v2
+
+**Purpose:** Rebuilding the application.
+
+**Command:**
+
+```
+docker build --progress=plain -t hello-app:v2 . 2>&1 | tee q4-build-v2.log
+```
+
+---
+
+### Step 9: Run and Test Image v2
+
+**Purpose:** To test the updated Flask application.
+
+**Commands:**
+
+```
+docker run -d --name creenshot:**
+```
+
+---
+
+### Step 10: View Docker Image History
+
+**Purpose:** To examine the Docker image layers.
+
+**Command:**
+
+```
+docker history hello-app:v2
+```
+
+---
+
+### Step 11: Push Image to Docker Hub
+
+**Purpose:** To publish the Docker image to a Dockerhub.
+
+**Commands:**
+
+```
+docker login
+docker tag hello-app:v2 YOUR_DOCKERHUB_USERNAME/sanjana-devops-capstone
+docker push YOUR_DOCKERHUB_USERNAME/sanjana-devops-capstone
+```
+
+**Docker Hub Repository:**
+
+https://hub.docker.com/r/sanjana0912/sanjana-devops-capstone
+
+**Screenshots:**
+
+![dockerhub](screenshots/q4-dockerhub.png)
+
+---
+
+### Screenshots
+
+![terminal_op](screenshots/q4-commands-1.png)
+![terminal_op](screenshots/q4-commands-2.png)
+![terminal_op](screenshots/q4-commands-3.png)
+![terminal_op](screenshots/q4-commands-4.png)
+![terminal_op](screenshots/q4-commands-5.png)
+
+---
