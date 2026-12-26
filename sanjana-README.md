@@ -748,3 +748,167 @@ https://hub.docker.com/r/sanjana0912/sanjana-devops-capstone
 ![terminal_op](screenshots/q4-commands-5.png)
 
 ---
+
+## Question 5: Docker Volume
+
+### Step 1: Create a Named Volume
+
+**Purpose:** Creating volume the python application.
+
+**Commands:**
+
+```
+docker volume create hello-data
+docker volume ls
+docker volume inspect hello-data
+```
+
+---
+
+### Step 2: Configure Volume Permissions
+
+**Purpose:** Allowing non-root user to write to the mounted volume.
+
+**Command:**
+
+```
+docker run --rm \
+  --user root \
+  -v hello-data:/data \
+  python:3.12-slim \
+  chown 10001:10001 /data
+```
+
+---
+
+### Step 3: Run Flask Application with Volume
+
+**Purpose:** Mounting volume at /data and verifying it.
+
+**Command:**
+
+```
+docker run -d \
+  --name hello-volume-1 \
+  -p 5000:5000 \
+  -v hello-data:/data \
+  hello-app:v2
+docker ps
+```
+
+---
+
+### Step 4: Call Application Five Times
+
+**Purpose:** Calling the application 5 times and checking corresponding visit count.
+
+**Command:**
+
+```
+for i in {1..5}; do curl http://localhost:5000; done
+```
+
+---
+
+### Step 5: Remove the Container
+
+**Purpose:** Removing the container.
+
+**Commands:**
+
+```
+docker stop hello-volume-1
+docker rm hello-volume-1
+docker ps -a
+docker volume ls
+```
+
+---
+
+### Step 6: Create Another Container
+
+**Purpose:** Creating new container and calling the application.
+
+**Commands:**
+
+```
+docker run -d \
+  --name hello-volume-2 \
+  -p 5000:5000 \
+  -v hello-data:/data \
+  hello-app:v2
+curl http://localhost:5000
+```
+
+---
+
+### Step 7: Create a Bind Mount Test File
+
+**Purpose:** Creating a bind mount file.
+
+**Commands:**
+
+```
+echo "Original content" > bind-test.txt
+cat bind-test.txt
+```
+
+---
+
+### Step 8: Run Container with Bind Mount
+
+**Purpose:** To mount the project directory inside a python container.
+
+**Command:**
+
+```
+docker run -d \
+  --name bind-test \
+  --mount type=bind,source="$(pwd)",target=/app \
+  python:3.12-slim \
+  sleep infinity
+```
+
+---
+
+### Step 9: Verify and Modify Bind-Mounted File
+
+**Purpose:** Changing the bind mount file and testing it.
+
+**Commands:**
+
+```
+docker exec bind-test cat /app/bind-test.txt
+echo "Updated content from Ubuntu" > bind-test.txt
+cat bind-test.txt
+docker exec bind-test cat /app/bind-test.txt
+```
+
+---
+
+### Step 10: Remove Bind Mount Container
+
+**Purpose:** removing container.
+
+**Commands:**
+
+```bash
+docker stop bind-test
+docker rm bind-test
+```
+
+---
+
+### Screenshots
+
+![terminal_op](screenshots/q5-commands-1.png)
+![terminal_op](screenshots/q5-commands-2.png)
+![terminal_op](screenshots/q5-commands-3.png)
+
+---
+
+### Difference Between Named Volumes and Bind Mounts
+
+Named volumes are managed by Docker and is used for persistent application data while Bind Mount is uses a host directory and is suitable for sharing files.
+
+---
