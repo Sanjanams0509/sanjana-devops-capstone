@@ -389,8 +389,107 @@ docker ps -a
 ![terminal_op](screenshots/q2-commands-4.png)
 ![terminal_op](screenshots/q2-commands-5.png)
 
+---
+
 ### Difference Between Docker Image and Container
 
 A Docker image is a template for creating a container while a Docker conatiner is an instance of the Docker image.
 
 ---
+
+---
+
+## Question 3: Docker Pull
+
+### Step 1: Pull Python Slim Image
+
+**Purpose:** To pull the lightweight Python 3.12 image.
+
+**Command:**
+
+```
+docker pull python:3.12-slim
+```
+
+---
+
+### Step 2: Pull Nginx Alpine Image
+
+**Purpose:** To download the Nginx-Alpine image.
+
+**Command:**
+
+```
+docker pull nginx:alpine
+```
+
+---
+
+### Step 3: Pull Standard Python Image
+
+**Purpose:** To download the standard Python image.
+
+**Command:**
+
+```
+docker pull python:3.12
+```
+
+---
+
+### Step 4: List Docker Images
+
+**Purpose:** To display downloaded images and compare the sizes of the standard and slim Python images.
+
+**Commands:**
+
+```
+docker images
+docker image ls python
+```
+
+**Image Size Comparison**
+
+python:3.12 = 1.6 GB
+python:3.12-slim = 177 MB
+
+---
+
+### Step 5: Show Image Digest
+
+**Purpose:** To view the digest of the Python slim image.
+
+**Command:**
+
+```
+docker image inspect python:3.12-slim --format '{{json .RepoDigests}}'
+```
+
+---
+
+### Step 6: Pull Image Using Digest
+
+**Purpose:** To retrieve an image using its digest.
+
+**Command:**
+
+```
+docker pull python@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+```
+
+---
+
+### Screenshots
+
+![terminal_op](screenshots/q3-commands-1.png)
+![terminal_op](screenshots/q3-commands-2.png)
+
+---
+
+### Why is the latest tag risky in production?
+
+the image concerned with latest tag may change as it does not gurantee a fixed image version thereby causing
+compatibility issues and failures.
+
+---
+
