@@ -1,0 +1,47 @@
+services:
+
+  web1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      GREETING: ${GREETING}
+    volumes:
+      - hello-shared-data:/data
+    networks:
+      - hello-compose-net
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:5000')"
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  web2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5003:5000"
+    environment:
+      GREETING: ${GREETING}
+    volumes:
+      - hello-shared-data:/data
+    networks:
+      - hello-compose-net
+    depends_on:
+      web1:
+        condition: service_healthy
+
+volumes:
+  hello-shared-data:
+    name: hello-shared-data
+networks:
+  hello-compose-net:
+    driver: bridge

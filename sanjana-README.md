@@ -1052,3 +1052,212 @@ docker rm web1 web2
 Custom bridge networks are created manually and supports communication using container names while dafult bridge networks are automatically created and supports communication using IP address.
 
 ---
+
+---
+
+## Question 7: Docker Compose
+
+### Step 1: Create Docker Compose File
+
+**Purpose:** Creating docker-compose.yaml file to manage the python app using YAML configuration file.
+
+**Command:**
+
+```
+vim docker-compose.yml
+```
+
+**Code:**
+
+```
+services:
+
+  web1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      GREETING: ${GREETING}
+    volumes:
+      - hello-shared-data:/data
+    networks:
+      - hello-compose-net
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:5000')"
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  web2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5003:5000"
+    environment:
+      GREETING: ${GREETING}
+    volumes:
+      - hello-shared-data:/data
+    networks:
+      - hello-compose-net
+    depends_on:
+      web1:
+        condition: service_healthy
+
+volumes:
+  hello-shared-data:
+
+networks:
+  hello-compose-net:
+    driver: bridge
+```
+
+**Screenshot:**
+
+![docker-compose.yaml](screenshots/q7-docker-compose.png)
+
+---
+
+### Step 2: Create Environment File
+
+**Purpose:** Providing greeting as environment variable.
+
+**Command:**
+
+```
+vim .env
+```
+
+**Content:**
+
+```
+GREETING=Hello from Docker Compose
+```
+
+**Screenshot:**
+
+![.env](screenshots/q7-env.png)
+
+---
+
+### Step 3: Check Compose Configuration
+
+**Purpose:** To check the Compose YAML configuration.
+
+**Command:**
+
+```
+docker compose config
+```
+
+---
+
+### Step 4: Configure Shared Volume
+
+**Purpose:** To create a volume and set permissions for the non-root user.
+
+**Commands:**
+
+```
+docker volume create hello-shared-data
+docker run --rm \
+  --user root \
+  -v hello-shared-data:/data \
+  python:3.12-slim \
+  chown 10001:10001 /data
+```
+
+---
+
+### Step 5: Start Docker Compose Stack
+
+**Purpose:** To build and start both Flask services.
+
+**Command:**
+
+```
+docker compose up -d --build
+```
+
+---
+
+### Step 6: Check Service Status
+
+**Purpose:** To verify that both services are running.
+
+**Command:**
+
+```
+docker compose ps
+```
+
+---
+
+### Step 7: View Logs
+
+**Purpose:** To see logs.
+
+**Commands:**
+
+```
+docker compose logs --tail=20
+```
+
+---
+
+### Step 8: Test Both Services
+
+**Purpose:** Testing whether both the services are accessible on their assigned ports.
+
+**Commands:**
+
+```
+curl http://localhost:5000
+curl http://localhost:5003
+```
+
+---
+
+### Step 9: checl Shared Volume
+
+**Purpose:** To check the volume configuration.
+
+**Commands:**
+
+```
+docker volume ls
+docker volume inspect hello-shared-data
+```
+
+---
+
+### Step 10: Stop Docker Compose Stack
+
+**Purpose:** To stop and remove the containers without deleting data.
+
+**Commands:**
+
+```
+docker compose down
+docker compose ps
+docker volume ls
+```
+
+---
+
+### Screenshot:
+
+![terminal_op](screenshots/q7-commands-1.png)
+![terminal_op](screenshots/q7-commands-2.png)
+![terminal_op](screenshots/q7-commands-3.png)
+![terminal_op](screenshots/q7-commands-4.png)
+![terminal_op](screenshots/q7-commands-5.png)
+
+---
