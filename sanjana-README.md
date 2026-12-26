@@ -1261,3 +1261,110 @@ docker volume ls
 ![terminal_op](screenshots/q7-commands-5.png)
 
 ---
+
+## Question 8: Kubernetes on Minikube
+
+### Step 1: Verify Minikube and Kubernetes Tools
+
+**Purpose:** To verify that Minikube, kubectl and Docker are available.
+
+**Commands (Windows PowerShell):**
+
+```
+minikube version
+kubectl version --client
+docker version
+```
+
+---
+
+### Step 2: Start Minikube
+
+**Purpose:** To start a local Kubernetes cluster using the Docker driver.
+
+**Commands:**
+
+```
+minikube start --driver=docker
+minikube status
+```
+
+---
+
+### Step 3: Display Cluster Information
+
+**Purpose:** To verify the Kubernetes control plane and cluster connectivity.
+
+**Command:**
+
+```
+kubectl cluster-info
+```
+
+---
+
+### Step 4: Display Nodes
+
+**Purpose:** To check Kubernetes nodes and their status.
+
+**Commands:**
+
+```
+kubectl get nodes
+kubectl get nodes -o wide
+```
+
+---
+
+### Step 5: Display System Pods
+
+**Purpose:** To view Kubernetes system components.
+
+**Commands:**
+
+```
+kubectl get pods -n kube-system
+kubectl get pods -n kube-system -o wide
+```
+
+---
+
+### Step 6: Create Namespace
+
+**Purpose:** To create a dedicated namespace for the capstone application.
+
+**Commands:**
+
+```
+kubectl create namespace capstone
+kubectl get namespaces
+```
+
+---
+
+### Step 7: Load Docker Image into Minikube
+
+**Purpose:** To make the python application Docker image available to the Kubernetes cluster.
+
+**Commands:**
+
+```
+docker images hello-app
+minikube image load hello-app:v2
+```
+---
+
+### Screenshots
+
+![terminal_op](screenshots/q8-commands-1.png)
+![terminal_op](screenshots/q8-commands-2.png)
+![terminal_op](screenshots/q8-commands-3.png)
+
+## Kubernetes Component Roles
+
+API Server: Handles requests to the Kubernetes cluster.
+Scheduler: Assigns pods to suitable nodes. 
+etcd: Stores cluster configuration and state.
+Kubelet: Ensures assigned pods and containers run on nodes.
+
+---
