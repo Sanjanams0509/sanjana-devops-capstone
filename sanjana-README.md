@@ -1053,8 +1053,6 @@ Custom bridge networks are created manually and supports communication using con
 
 ---
 
----
-
 ## Question 7: Docker Compose
 
 ### Step 1: Create Docker Compose File
@@ -1362,9 +1360,189 @@ minikube image load hello-app:v2
 
 ## Kubernetes Component Roles
 
-API Server: Handles requests to the Kubernetes cluster.
-Scheduler: Assigns pods to suitable nodes. 
-etcd: Stores cluster configuration and state.
-Kubelet: Ensures assigned pods and containers run on nodes.
+- API Server: Handles requests to the Kubernetes cluster.
+- Scheduler: Assigns pods to suitable nodes. 
+- etcd: Stores cluster configuration and state.
+- Kubelet: Ensures assigned pods and containers run on nodes.
 
 ---
+
+## Question 9: Kubernetes Containers
+
+### Step 1: Verify Cluster, Namespace, and Image
+
+**Purpose:** Confirm the `capstone-cluster` minikube profile, `capstone` namespace, and `hello-app:v2` image before applying manifests.
+
+**Commands:**
+
+```
+minikube status -p capstone-cluster
+kubectl config use-context capstone-cluster
+kubectl get nodes
+kubectl get namespace capstone
+minikube -p capstone-cluster image ls | Select-String "hello-app"
+```
+
+---
+
+### Step 2: Create and Apply Deployment Manifest
+
+**Purpose:** Deploying two replicas of hello-app:v2
+
+**Command:**
+
+```
+kubectl apply -f C:\minikube-transfer\deployment.yaml
+kubectl get deployments -n capstone
+kubectl get pods -n capstone
+kubectl rollout status deployment/hello-deployment -n capstone
+kubectl describe pods -n capstone
+kubectl get events -n capstone --sort-by=.metadata.creationTimestamp
+```
+
+**Code:**
+
+```
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-deployment
+  namespace: capstone
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hello-app
+  template:
+    metadata:
+      labels:
+        app: hello-app
+    spec:
+      containers:
+        - name: hello-app
+          image: hello-app:v2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+```
+
+**Screenshot:**
+
+![deployment.yaml](screenshots/q9-deployment.png)
+
+---
+
+### Step 3: Create and Apply NodePort Service
+
+**Purpose:** Exposing hello-deployment on port 30080 and open a tunnel URL via minikube on Windows.
+
+**Commands:**
+
+```
+kubectl apply -f C:\minikube-transfer\service.yaml
+kubectl get services -n capstone
+minikube -p capstone-cluster service hello-service -n capstone --url
+```
+
+**Code:**
+
+```
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-service
+  namespace: capstone
+spec:
+  type: NodePort
+  selector:
+    app: hello-app
+  ports:
+    - port: 5000
+      targetPort: 5000
+      nodePort: 30080
+```
+
+**Screenshot:**
+
+![service.yaml](screenshots/q9-service.png)
+
+---
+
+### Step 4: Test App Response
+
+**Purpose:** Verify the live HTTP response of the python app.
+
+**Command:**
+
+```
+curl.exe -i [http://127.0.0.1:62620/](http://127.0.0.1:62620/)
+```
+
+---
+
+### Step 5: Scale to 4 Replicas and Replace a Pod
+
+**Purpose:** Scale hello-deployment to 4 replicas, delete one pod, and confirm Kubernetes recreates it.
+
+**Commands:**
+
+```
+kubectl scale deployment/hello-deployment -n capstone --replicas=4
+kubectl get pods -n capstone
+$pod = (kubectl get pods -n capstone -o jsonpath='{.items[0].metadata.name}')
+kubectl delete pod $pod -n capstone
+kubectl get pods -n capstone -w
+```
+
+---
+
+### Step 6: Rolling Update and Rollback
+
+**Purpose:** Tag hello-app:v2 as hello-app:v3 inside capstone-cluster 
+
+**Commands:**
+
+```
+minikube -p capstone-cluster ssh -- "ctr -n k8s.io images tag docker.io/library/hello-app:v2 docker.io/library/hello-app:v3"
+kubectl set image deployment/hello-deployment hello-app=hello-app:v3 -n capstone
+kubectl rollout status deployment/hello-deployment -n capstone
+kubectl rollout undo deployment/hello-deployment -n capstone
+kubectl rollout status deployment/hello-deployment -n capstone
+minikube -p capstone-cluster ssh -- "sudo ctr -n k8s.io images tag docker.io/library/hello-app:v2 docker.io/library/hello-app:v3"
+kubectl set image deployment/hello-deployment hello-app=hello-app:v3 -n capstone
+kubectl rollout status deployment/hello-deployment -n capstone
+kubectl rollout history deployment/hello-deployment -n capstone
+kubectl rollout undo deployment/hello-deployment -n capstone
+kubectl rollout status deployment/hello-deployment -n capstone
+kubectl rollout history deployment/hello-deployment -n capstone
+```
+
+---
+
+### Screenshots:
+
+![terminal_op](screenshots/q9-commands-1.png)
+![terminal_op](screenshots/q9-commands-2.png)
+![terminal_op](screenshots/q9-commands-3.png)
+
+---
+
