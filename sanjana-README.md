@@ -912,3 +912,143 @@ docker rm bind-test
 Named volumes are managed by Docker and is used for persistent application data while Bind Mount is uses a host directory and is suitable for sharing files.
 
 ---
+
+## Question 6: Docker Network
+
+### Step 1: Create Custom Bridge Network
+
+**Purpose:** Creating bridge network for inter communication.
+
+**Commands:**
+
+```
+docker network create --driver bridge hello-net
+docker network ls
+```
+
+---
+
+### Step 2: Run First Container
+
+**Purpose:** Starting the application on bridge network and verifying it.
+
+**Command:**
+
+```
+docker run -d \
+  --name web1 \
+  --network hello-net \
+  hello-app:v2
+docker ps
+```
+
+---
+
+### Step 3: Run Second Container
+
+**Purpose:** Creating another container on the same bridge network and verifying it.
+
+**Command:**
+
+```
+docker run -d \
+  --name web2 \
+  --network hello-net \
+  hello-app:v2
+docker ps
+```
+
+---
+
+### Step 4: Test Container Communication
+
+**Purpose:** testing communication between web1 and web2
+
+**Command:**
+
+```
+docker exec web2 python -c "import urllib.request; print(urllib.request.urlopen('http://web1:5000').read().decode())"
+```
+
+---
+
+### Step 5: Inspect Custom Network
+
+**Purpose:** Checking the IP addresses of containers.
+
+**Commands:**
+
+```
+docker network inspect hello-net
+docker inspect -f '{{.NetworkSettings.Networks.hello-net.IPAddress}}' web1
+docker inspect -f '{{.NetworkSettings.Networks.hello-net.IPAddress}}' web2
+```
+
+---
+
+### Step 6: Remove Custom Network Containers
+
+**Purpose:** Removing network containers.
+
+**Commands:**
+
+```
+docker stop web1 web2
+docker rm web1 web2
+```
+
+---
+
+### Step 7: Run Containers on Default Bridge
+
+**Purpose:** Running the containers in bridge network.
+
+**Commands:**
+
+```
+docker run -d --name web1 --network bridge hello-app:v2
+docker run -d --name web2 --network bridge hello-app:v2
+```
+
+---
+
+### Step 8: Test Default Bridge Communication
+
+**Purpose:** testing bridge network.
+
+**Command:**
+
+```
+docker exec web2 python -c "import urllib.request; print(urllib.request.urlopen('http://web1:5000').read().decode())"
+```
+
+---
+
+### Step 9: Remove Test Containers
+
+**Purpose:** Deleting the containers.
+
+**Commands:**
+
+```
+docker stop web1 web2
+docker rm web1 web2
+```
+
+---
+
+### Screenshots
+
+![teminal_op](screenshots/q6-commands-1.png)
+![teminal_op](screenshots/q6-commands-2.png)
+![teminal_op](screenshots/q6-commands-3.png)
+![teminal_op](screenshots/q6-commands-4.png)
+![teminal_op](screenshots/q6-commands-5.png)
+
+---
+
+### Difference Between Custom and Default Bridge Networks
+
+Custom bridge networks are created manually and supports communication using container names while dafult bridge networks are automatically created and supports communication using IP address.
+
+---
