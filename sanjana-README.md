@@ -247,3 +247,150 @@ Step 4: Create and Start Sprint
 
 ![board_final](screenshots/q1-board-final.png)
 
+---
+
+## Question 2: Docker Basics
+
+### Step 1: Check Docker Version
+
+**Purpose:** Checking docker version
+
+**Commands:**
+
+```
+docker --version
+docker info
+```
+
+---
+
+### Step 2: Run Nginx Container
+
+**Purpose:** Creating and running an Nginx container in the name of web-test.
+
+**Command:**
+
+```
+docker run -d --name web-test -p 8081:80 nginx
+```
+
+---
+
+### Step 3: List Running Containers
+
+**Purpose:** To check whether the Nginx container is running.
+
+**Command:**
+
+```
+docker ps
+```
+
+---
+
+### Step 4: Access Nginx Webpage
+
+**Purpose:** To verify that the Nginx web server is accessible.
+
+**URL:**
+
+http://localhost:8081
+
+**Screenshot:**
+
+![nginx_webpage](screenshots/q2-nginx-webpage.png)
+
+---
+
+### Step 5: View Container Logs
+
+**Purpose:** To view the logs.
+
+**Command:**
+
+```
+docker logs web-test
+```
+
+---
+
+### Step 6: Access Container Shell
+
+**Purpose:** To execute the container's shell.
+
+**Commands:**
+
+```
+docker exec -it web-test /bin/sh
+pwd
+ls
+exit
+```
+
+---
+
+### Step 7: View Container IP Address
+
+**Purpose:** To see the IP address assigned to the container.
+
+**Command:**
+
+```
+docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' web-test
+```
+
+---
+
+### Step 8: Stop Container
+
+**Purpose:** To stop the Nginx container.
+
+**Commands:**
+
+```
+docker stop web-test
+docker ps -a
+```
+
+---
+
+### Step 9: Restart Container
+
+**Purpose:** To restart the stopped container.
+
+**Commands:**
+
+```
+docker restart web-test
+docker ps
+```
+
+---
+
+### Step 10: Remove Container
+
+**Purpose:** To remove the Nginx container.
+
+**Commands:**
+
+```bash
+docker stop web-test
+docker rm web-test
+docker ps -a
+```
+
+---
+
+### Screenshots
+
+![terminal_op](screenshots/q2-commands-1.png)
+![terminal_op](screenshots/q2-commands-2.png)
+![terminal_op](screenshots/q2-commands-3.png)
+![terminal_op](screenshots/q2-commands-4.png)
+![terminal_op](screenshots/q2-commands-5.png)
+
+### Difference Between Docker Image and Container
+
+A Docker image is a template for creating a container while a Docker conatiner is an instance of the Docker image.
+
+---
